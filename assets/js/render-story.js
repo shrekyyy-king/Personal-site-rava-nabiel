@@ -50,21 +50,28 @@
     var st = d.story || {}, p = d.profile || {}, dark = R.theme(root, d.appearance, pv);
     var chs = arr(st.chapters).filter(V);
     var heading = tx(st.heading) || 'Siapa saya', name = tx(p.name);
-    var k = 0; // penghitung pita: hero terang, lalu gelap, terang, gelap...
+    var k = 1; // penghitung pita: hero = gelap (1), lalu terang, gelap, terang...
     function tone() { k++; return k % 2 ? 'st-d' : 'st-l'; }
     var navItems = [];
 
     // ---- Pembuka
     var cover = img(p.cover) || img(p.avatar);
     var ini = name.split(/\s+/).map(function (x) { return x[0] || ''; }).slice(0, 2).join('').toUpperCase();
-    var ph = '<div class="st-ph"><i class="st-circ" aria-hidden="true"></i>' + (cover ? '<img class="st-hp" src="' + esc(cover) + '" alt="' + esc(name) + '">' : (ini ? '<span class="st-ini" aria-hidden="true">' + esc(ini) + '</span>' : '')) + '</div>';
+    var ph = '<div class="st-phw"><div class="st-ph"><i class="st-circ" aria-hidden="true"></i>' + (cover ? '<img class="st-hp" src="' + esc(cover) + '" alt="' + esc(name) + '">' : (ini ? '<span class="st-ini" aria-hidden="true">' + esc(ini) + '</span>' : '')) + '</div></div>';
     var meta = [tx(p.location), tx(p.status)].filter(Boolean);
     var hello = name ? '<div class="st-hi"><p class="st-hello">' + esc(tx(st.greeting) || "Hello, I'm") + '</p><p class="st-name">' + esc(name) + '</p>' + (tx(p.title) ? '<p class="st-role">' + esc(p.title) + '</p>' : '') + (tx(st.intro) ? '<div class="st-intro">' + R.paras(st.intro) + '</div>' : '') + '</div>'
       : (tx(st.intro) ? '<div class="st-hi"><div class="st-intro">' + R.paras(st.intro) + '</div></div>' : '');
-    var hero = '<header id="top" class="st-band st-l st-hero"><div class="st-hero-in" style="--len:' + giantLen(heading) + '">' +
-      (meta.length ? '<div class="st-meta"><span class="st-lab">' + esc(meta[0]) + '</span>' + (meta[1] ? '<span class="st-lab">' + esc(meta[1]) + '</span>' : '') + '</div>' : '') +
+    var hero = '<header id="top" class="st-band st-d st-hero"><div class="st-hero-in" style="--len:' + giantLen(heading) + '">' +
+      '<div class="st-meta">' + (meta[0] ? '<span class="st-lab">' + esc(meta[0]) + '</span>' : '') + '<span class="st-star" aria-hidden="true">✦</span>' + (meta[1] ? '<span class="st-lab">' + esc(meta[1]) + '</span>' : '') + '</div>' +
       '<h1 class="st-giant' + giantCls(heading) + '">' + esc(heading) + '</h1>' +
-      '<div class="st-hg' + (hello ? '' : ' st-solo') + '">' + ph + hello + '</div></div></header>';
+      '<div class="st-hg' + (hello ? '' : ' st-solo') + '">' + hello + ph + '</div></div></header>';
+
+    // ---- Pita berjalan (hiasan; semua teksnya dari data yang sudah ada)
+    var mqSrc = [name, tx(p.title), tx(p.location)].concat(arr(Array.isArray(st.skills) ? st.skills : String(st.skills || '').split(/[,\n]/)).map(tx).slice(0, 6)).filter(Boolean), seen = {}, mqIt = [];
+    mqSrc.forEach(function (x) { var q = x.toLowerCase(); if (!seen[q]) { seen[q] = 1; mqIt.push(x); } });
+    var mqGrp = '';
+    if (mqIt.length) { var reps = Math.max(1, Math.ceil(14 / mqIt.length)); for (var r = 0; r < reps; r++) mqIt.forEach(function (x) { mqGrp += '<span>' + esc(x) + '</span><i>✦</i>'; }); }
+    var mq = mqGrp ? '<div class="st-mq' + (pv ? ' st-mq-s' : '') + '" aria-hidden="true"><div class="st-mq-t"><div>' + mqGrp + '</div>' + (pv ? '' : '<div>' + mqGrp + '</div>') + '</div></div>' : '';
 
     // ---- Pita angka
     var sh = statsHtml(st, pv), ribbon = sh ? '<section class="st-band ' + tone() + ' st-stats" aria-label="Angka"><div class="st-statg">' + sh + '</div></section>' : '';
@@ -73,7 +80,7 @@
     var body = chs.map(function (c, i) {
       var pc = pics(c, pv), vd = R.video(c.video), id = 'bab-' + (i + 1), title = tx(c.title);
       navItems.push([title || 'Bab ' + (i + 1), '#' + id]);
-      return '<section id="' + id + '" class="st-band ' + tone() + ' st-ch' + (pc ? ' st-hasph' : '') + '"><div class="st-in">' + pc +
+      return '<section id="' + id + '" class="st-band ' + tone() + ' st-ch' + (pc ? ' st-hasph' : '') + '"><div class="st-top"><span class="st-lab">' + (name ? esc(name) : 'Bab') + '</span><i class="st-rule"></i><span class="st-lab">' + nn(i + 1) + ' / ' + nn(chs.length) + '</span></div><div class="st-in">' + pc +
         '<div class="st-ci' + (pv ? '' : ' rv') + '"><span class="st-no" aria-hidden="true">' + nn(i + 1) + '</span>' + (title ? '<h2 class="st-t">' + esc(title) + '</h2>' : '') +
         '<div class="st-bd">' + R.paras(c.body) + '</div>' + (vd ? '<div class="cv st-vid">' + vd + '</div>' : '') +
         (tx(c.quote) ? '<blockquote class="st-q"><span class="st-qm" aria-hidden="true">“</span><p>' + esc(c.quote) + '</p></blockquote>' : '') + '</div></div></section>';
@@ -112,13 +119,27 @@
     }
     var cv = tx(st.cvUrl) ? R.L(st.cvUrl, 'st-btn', 'Lihat CV <span aria-hidden="true">↗</span>') : '';
     var empty = !chs.length && !tx(st.intro) && !ed.length && !sk.length && !pr.length && !sh;
-    var close = '<section class="st-band ' + tone() + ' st-end"><div class="st-in">' +
+    var close = '<section class="st-band st-a st-end"><div class="st-in">' +
       (empty ? '<p class="st-bd">Cerita belum ditulis.</p>' : '') +
       (name ? '<div class="st-endw" style="--len:' + giantLen(name) + '"><p class="st-word' + giantCls(name) + '" aria-hidden="true">' + esc(name) + '</p></div>' : '') +
       '<div class="st-act">' + cv + ct.map(function (x) { return R.L(x[1], 'st-lk', esc(x[0]) + ' <span aria-hidden="true">↗</span>'); }).join('') + (pv ? '' : '<a class="st-lk" href="./">← Beranda</a>') + '</div>' +
       (tx(d.footer) ? '<p class="st-foot">' + esc(d.footer) + '</p>' : '') + '</div></section>';
 
-    root.innerHTML = R.nav(d, navItems, pv, dark) + '<div class="st">' + hero + ribbon + body + extra + close + '</div>';
+    root.innerHTML = R.nav(d, navItems, pv, dark) + '<div class="st">' + hero + mq + ribbon + body + extra + close + '</div>';
   }
+  // Penyesuaian otomatis: judul/wordmark satu baris yang masih lebih lebar dari kotaknya (mis. banyak huruf W/M, atau font
+  // cadangan yang lebih lebar) dikecilkan lewat --fit. Rasio lebar/ukuran huruf konstan, jadi tetap benar saat layar diubah ukurannya.
+  function fit(root) {
+    [].forEach.call(root.querySelectorAll('.st-one'), function (el) {
+      var box = el.parentElement; el.style.setProperty('--fit', '1');
+      var avail = el.classList.contains('st-word') ? box.clientWidth : el.clientWidth, need = el.scrollWidth;
+      if (avail > 0 && need > avail) el.style.setProperty('--fit', String(Math.floor((avail / need) * 980) / 1000));
+    });
+  }
+  var _rs = renderStory;
+  renderStory = function (root, d, pv) {
+    _rs(root, d, pv); fit(root);
+    try { if (w.document && w.document.fonts && w.document.fonts.ready) w.document.fonts.ready.then(function () { fit(root); }); } catch (e) {}
+  };
   R.renderStory = renderStory;
 })(window);

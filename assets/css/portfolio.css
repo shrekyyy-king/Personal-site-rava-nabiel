@@ -1,2 +1,125 @@
-/* WILAYAH CLAUDE #3: gaya halaman Portofolio Akademik (portfolio.html). Pakai awalan .pf- agar tidak bentrok dgn style.css. */
-.pf-stub{max-width:720px;margin:0 auto;padding:4rem 1.5rem}
+/* WILAYAH CLAUDE #3: Halaman Portofolio Akademik (portfolio.html + pratinjau dashboard). Awalan .pf- ; warna hanya dari variabel tema. */
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Playfair+Display:ital,wght@1,500&display=swap');
+.pf{--pf-d:Anton,'Bebas Neue','Arial Narrow',Impact,'Haettenschweiler',sans-serif;--pf-s:'Playfair Display',Georgia,serif;--pf-w:1180px;
+  --pf-a2:var(--accent2,color-mix(in srgb,var(--accent) 55%,var(--bg)));--pf-line:color-mix(in srgb,currentColor 24%,transparent);--pf-sub:color-mix(in srgb,currentColor 80%,transparent);overflow-x:clip}
+:where(.pf) :is(h1,h2,h3,p,ul,ol,figure,blockquote){margin:0}
+:where(.pf) :is(ul,ol){padding:0;list-style:none}
+:where(.pf) *{min-width:0}
+.pf{--pf-on:var(--pf-onl,var(--on))}
+.site[data-mode=dark] .pf{--pf-on:var(--pf-ond,var(--on))}
+.pf-in{position:relative;max-width:var(--pf-w);margin:0 auto;padding:0 1.5rem}
+.pf-band{position:relative;padding:clamp(3rem,9cqi,5.5rem) 0;scroll-margin-top:calc(var(--nh) + .5rem)}
+.pf-dark{background:var(--fg);color:var(--bg)}
+.site[data-mode=dark] .pf-dark{background:var(--card);color:var(--fg);border-block:1px solid var(--bd)}
+.pf-dark a:focus-visible{outline-color:currentColor}
+.pf-lab{display:block;font:500 .72rem/1.5 var(--ff);letter-spacing:.22em;text-transform:uppercase;color:var(--mut)}
+.pf-dark .pf-lab{color:var(--pf-sub)}
+.pf-lab i{font-style:normal;color:var(--accent);margin-right:.35rem}
+.pf-dark .pf-lab i{color:inherit}
+.pf .pf-h{font:400 clamp(1.9rem,6cqi,3rem)/1 var(--pf-d);text-transform:uppercase;letter-spacing:.02em;color:inherit;margin:0}
+.pf-sh{display:flex;align-items:center;gap:1.2rem;margin-bottom:2rem}
+.pf-rule{flex:1;height:1px;background:var(--pf-line)}
+.pf-pvnote{margin:0;padding:.6rem 1.5rem;font-size:.85rem;background:var(--card);border-bottom:1px solid var(--bd);color:var(--fg)}
+
+/* ---- HERO ---- */
+.pf-hero{position:relative;isolation:isolate;overflow:hidden;padding:1.4rem 0 0;scroll-margin-top:calc(var(--nh) + .5rem)}
+.pf-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.4rem 1rem}
+.pf-wordsvg{display:block;height:auto;overflow:visible;margin:1.1rem auto 0}
+.pf-wordsvg text{font-family:var(--pf-d);fill:var(--accent)}
+.pf-hg{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:1.6rem;margin-top:-4.5cqi}
+.pf-ph{order:-1;position:relative;justify-self:center;width:min(100%,21rem)}
+.pf-ph::before{content:"";position:absolute;z-index:0;left:50%;bottom:1.2rem;width:112%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:var(--pf-a2)}
+.pf-ph img,.pf-ini{position:relative;z-index:1;display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 18%;border-radius:999px 999px calc(var(--r)*2) calc(var(--r)*2);background:var(--card)}
+.pf-ini{display:grid;place-items:center;font:400 clamp(3rem,16cqi,6.5rem) var(--pf-d);background:var(--accent);color:var(--pf-on)}
+.site[data-shape=oval] .pf-ph img,.site[data-shape=oval] .pf-ini{border-radius:50%}
+.site[data-shape=square] .pf-ph img,.site[data-shape=square] .pf-ini{border-radius:0}
+.pf-hi{padding-bottom:2.2rem}
+.pf-hello{display:block;font:italic 500 clamp(1.3rem,4.5cqi,1.9rem)/1 var(--pf-s);color:var(--accent)}
+.pf .pf-name{font:400 clamp(2.7rem,13cqi,5.8rem)/.95 var(--pf-d);text-transform:uppercase;letter-spacing:.01em;margin:.35rem 0 .8rem;overflow-wrap:anywhere;text-wrap:balance}
+.pf-role{font:600 .86rem/1.5 var(--ff);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:1rem!important}
+.pf-intro{max-width:46ch;font-size:1rem}
+.pf-intro p{margin:0 0 .7rem}.pf-intro ul{list-style:disc;padding-left:1.2rem}
+.pf-loc{margin-top:1.2rem!important}
+.pf-btns{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.3rem}
+.pf-btn{display:inline-flex;align-items:center;gap:.7rem;padding:.8rem 1.3rem;border-radius:999px;border:1.5px solid var(--accent);background:var(--accent);color:var(--pf-on);font:600 .74rem/1.2 var(--ff);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;transition:transform .2s,background .2s,color .2s}
+.pf-btn.alt{background:transparent;color:var(--accent)}
+.pf-btn:hover{transform:translateY(-2px)}
+.pf-btn.alt:hover{background:var(--accent);color:var(--pf-on)}
+@container (min-width:720px){
+  .pf-hg{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:2.5rem;margin-top:0;align-items:stretch}
+  .pf-hi{align-self:end;padding-top:1.6rem}
+  .pf-ph{order:0;align-self:stretch;width:min(100%,25rem);margin-top:calc(-1*clamp(2.5rem,10cqi,8.5rem))}
+  .pf-ph img,.pf-ini{height:100%}
+  .pf-ph::before{bottom:14%;width:118%}
+  .pf-ph img,.pf-ini{border-radius:999px 999px 0 0}
+  .site[data-shape=oval] .pf-ph img,.site[data-shape=oval] .pf-ini{border-radius:50% 50% 0 0}
+  .site[data-shape=square] .pf-ph img,.site[data-shape=square] .pf-ini{border-radius:0}
+  .pf-hi{padding-bottom:3.5rem}
+  .pf .pf-name{font-size:clamp(3.2rem,7.4cqi,6.4rem)}
+}
+
+/* ---- STATISTIK ---- */
+.pf-stats{padding:2.4rem 0}
+.pf-sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:1.6rem 1.4rem}
+.pf-sg>div{border-left:1px solid var(--pf-a2);padding-left:1.1rem}
+.pf .pf-sv{font:400 clamp(2.4rem,8cqi,3.8rem)/1 var(--pf-d);color:inherit;letter-spacing:.01em;margin:0 0 .4rem}
+
+/* ---- SELECTED PROJECTS ---- */
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:2.4rem 1.6rem}
+.pf-card{display:flex;flex-direction:column;gap:.9rem;color:inherit;text-decoration:none;height:100%}
+.pf-th{position:relative;aspect-ratio:16/10;overflow:hidden;border:1px solid var(--bd);border-radius:var(--r);background:var(--card)}
+.pf-th img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.pf-th.no::before{content:"";position:absolute;left:12%;top:50%;width:46%;aspect-ratio:1;transform:translateY(-50%);border-radius:50%;background:var(--pf-a2)}
+.pf-th.no::after{content:"";position:absolute;right:12%;bottom:0;width:34%;height:62%;border-radius:999px 999px 0 0;background:var(--accent)}
+a.pf-card:hover .pf-th img{transform:scale(1.05)}
+a.pf-card:hover .pf-th{border-color:var(--accent)}
+.pf-cm{display:flex;align-items:center;gap:.9rem}
+.pf-n{font:400 2rem/1 var(--pf-d);color:var(--accent)}
+.pf-ct{flex:1}.pf-ct b{display:block;font:600 1rem/1.3 var(--ff);overflow-wrap:anywhere}
+.pf-ar{font-size:1.5rem;line-height:1;color:var(--accent);transition:transform .25s}
+a.pf-card:hover .pf-ar{transform:translateX(6px)}
+.pf-desc{font-size:.92rem;color:var(--mut)}
+
+/* ---- EDUCATION & SKILLS ---- */
+.pf-two{display:grid;gap:2.6rem}
+.pf-sub{margin-bottom:1.1rem}
+.pf-dark .pf-sub{color:inherit}
+.pf-edl{display:grid;gap:1.3rem}
+.pf-edl li{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding-bottom:1.2rem;border-bottom:1px solid var(--pf-line)}
+.pf-edl b{display:block;font-weight:600;overflow-wrap:anywhere}
+.pf-o{display:block;font-size:.9rem;color:var(--pf-sub)}
+.pf-per{flex:none;font:600 .74rem/1.6 var(--ff);letter-spacing:.12em;color:var(--pf-sub);white-space:nowrap}
+.pf-chips{display:flex;flex-wrap:wrap;gap:.6rem}
+.pf-chips li{border:1px solid var(--pf-line);border-radius:calc(var(--r)*.5);padding:.45rem .9rem;font:500 .72rem/1.3 var(--ff);letter-spacing:.12em;text-transform:uppercase;overflow-wrap:anywhere}
+@container (min-width:720px){.pf-two.both{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:4.5rem}}
+
+/* ---- WORK PROCESS + KUTIPAN ---- */
+.pf-pq{display:grid;gap:3rem}
+.pf-steps{display:grid}
+.pf-stp{position:relative;display:grid;grid-template-columns:3rem minmax(0,1fr);gap:1.2rem;padding-bottom:1.9rem}
+.pf-stp:not(:last-child)::before{content:"";position:absolute;left:1.5rem;top:3.1rem;bottom:.2rem;width:1px;background:var(--pf-a2)}
+.pf-sn{display:grid;place-items:center;width:3rem;height:3rem;border-radius:50%;border:1.5px solid var(--accent);background:var(--bg);font:400 1.1rem/1 var(--pf-d);color:var(--accent)}
+.pf-stp b{display:block;padding-top:.7rem;font:600 .8rem/1.4 var(--ff);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);overflow-wrap:anywhere}
+.pf-pd{margin-top:.35rem;font-size:.95rem;color:var(--mut)}
+.pf-pd p{margin:0 0 .5rem}.pf-pd ul{list-style:disc;padding-left:1.1rem}
+.pf .pf-qp{display:flex;flex-direction:column;justify-content:flex-end;gap:1.2rem;padding:2.2rem 1.9rem;border:0;border-radius:calc(var(--r)*1.6);background:var(--accent);color:var(--pf-on)}
+.pf-qm{display:block;font:400 6rem/.7 var(--pf-d)}
+.pf-qp p{font:italic 500 clamp(1.35rem,4.4cqi,1.9rem)/1.35 var(--pf-s);overflow-wrap:anywhere}
+.pf-qp cite{font:600 .74rem/1.4 var(--ff);font-style:normal;letter-spacing:.18em;text-transform:uppercase}
+@container (min-width:720px){.pf-pq.both{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:3.5rem;align-items:stretch}}
+
+/* ---- LET'S WORK TOGETHER ---- */
+.pf-cta{display:grid;gap:2.4rem;align-items:center}
+.pf .pf-ctah{font-size:clamp(2.3rem,9cqi,4.6rem)}
+.pf-ctat{margin-top:1.1rem!important;max-width:40ch;color:var(--pf-sub)}
+.pf-cr{display:flex;align-items:center;gap:1rem;padding:.95rem 0;border-bottom:1px solid var(--pf-line);color:inherit;text-decoration:none}
+.pf-ci{display:grid;place-items:center;flex:none;width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid var(--pf-a2);font-size:1rem;transition:background .2s}
+a.pf-cr:hover .pf-ci{background:var(--pf-a2)}
+.pf-ctx{display:block;overflow-wrap:anywhere}
+.pf-ctx small{font:500 .68rem/1.4 var(--ff);letter-spacing:.2em;text-transform:uppercase;color:var(--pf-sub)}
+@container (min-width:720px){.pf-cta{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4rem}}
+
+.pf .pf-foot{padding:1.6rem 1.5rem 2rem}
+.fx .pf .rv{transition-delay:calc(var(--i,0)*70ms)}
+.site[data-motion=off] .pf-ph{animation:none}
+@media (prefers-reduced-motion:no-preference){.site:not([data-motion=off]) .pf-ph img,.site:not([data-motion=off]) .pf-ini{animation:rise 1s .1s cubic-bezier(.2,.7,.2,1) both}}

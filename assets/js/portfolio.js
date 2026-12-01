@@ -3,7 +3,7 @@
   fetch('data/content.json', { cache: 'no-store' })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (d) {
-      var p = d.portfolio || {};
+      var p = (d && d.portfolio) || {};
       if (p.visible !== true) { app.textContent = 'Halaman ini belum tersedia.'; return; }
       R.renderPortfolio(app, d);
       document.title = (p.title || 'Portofolio') + ' · ' + ((d.profile || {}).name || '');

@@ -3,7 +3,7 @@
   'use strict';
   var $ = function (s) { return document.querySelector(s); }, esc = R.esc;
   var K = { cfg: 'cms.cfg', draft: 'cms.draft', tok: 'cms.token' };
-  var TABS = [['overview', 'Overview'], ['profile', 'Profile'], ['links', 'Links'], ['sections', 'Sections'], ['projects', 'Projects'], ['media', 'Media'], ['story', 'Who am I'], ['academic', 'Portofolio'], ['music', 'Musik'], ['appearance', 'Appearance'], ['settings', 'Settings']];
+  var TABS = [['overview', 'Overview'], ['profile', 'Profile'], ['links', 'Links'], ['sections', 'Sections'], ['projects', 'Projects'], ['media', 'Media'], ['story', 'Who am I'], ['music', 'Musik'], ['appearance', 'Appearance'], ['settings', 'Settings']];
   function rd(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
   var S = { d: null, pub: '', sha: null, tab: 'overview', conn: false, hasDraft: false, dirty: false, lastPub: '', open: new Set(),
     cfg: Object.assign({ owner: '', repo: '', branch: 'main', path: 'data/content.json' }, rd(K.cfg, {})) };
@@ -13,6 +13,8 @@
   function tok() { return sessionStorage.getItem(K.tok); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
 
+  // Titik sambung modul tambahan (assets/js/admin-*.js): lihat window.AdminExt di bawah.
+  var HOOK = { norm: [], valid: [], slots: [] };
   function norm(d) {
     d = d || {};
     d.meta = Object.assign({ title: '', description: '' }, d.meta);
@@ -33,23 +35,10 @@
     });
     d.blocks = Array.isArray(d.blocks) ? d.blocks : [];
     d.blocks.forEach(function (b) { b.id = b.id || uid(); if (b.type === 'timeline' || b.type === 'stats') { b.items = Array.isArray(b.items) ? b.items : []; b.items.forEach(function (i) { i.id = i.id || uid(); }); } if (b.type === 'gallery') { b.photos = Array.isArray(b.photos) ? b.photos : []; b.photos.forEach(function (p) { p.id = p.id || uid(); }); } });
-    d.academicPortfolio = Object.assign({ title: 'Portofolio Akademik', subtitle: '', items: [] }, d.academicPortfolio);
-    d.academicPortfolio.items = Array.isArray(d.academicPortfolio.items) ? d.academicPortfolio.items : [];
-    d.academicPortfolio.items.forEach(function (it) {
-      it.id = it.id || uid(); it.category = it.category || 'research'; it.visible = it.visible !== false;
-      it.photo = it.photo || ''; it.docUrl = it.docUrl || ''; it.docLabel = it.docLabel || '';
-      // compat: migrate old evidence array → flat fields
-      if (Array.isArray(it.evidence) && it.evidence.length) {
-        var imgEv = it.evidence.find(function (e) { return e.type === 'image' && e.src; });
-        var docEv = it.evidence.find(function (e) { return e.url; });
-        if (imgEv && !it.photo) it.photo = imgEv.src;
-        if (docEv && !it.docUrl) { it.docUrl = docEv.url; it.docLabel = docEv.label || ''; }
-        delete it.evidence;
-      }
-    });
     function id(x) { x.id = x.id || uid(); }
     d.socials.concat(d.sections, d.projects).forEach(id);
     d.sections.forEach(function (s) { s.links.forEach(id); });
+    HOOK.norm.forEach(function (f) { f(d); });
     return d;
   }
   function okUrl(u) { try { return /^(https?|mailto|tel):$/.test(new URL(u, location.href).protocol); } catch (e) { return false; } }
@@ -59,7 +48,6 @@
     function f(o, k) { if (o && typeof o[k] === 'string' && o[k]) { var v = R.fixUrl(o[k]); if (v !== o[k]) { o[k] = v; n++; } } }
     d.socials.forEach(function (x) { f(x, 'url'); }); d.sections.forEach(function (s) { s.links.forEach(function (l) { f(l, 'url'); }); });
     d.projects.forEach(function (x) { f(x, 'url'); }); f(d.contact, 'linkedin'); f(d.story, 'cvUrl');
-    d.academicPortfolio.items.forEach(function (it) { f(it, 'docUrl'); });
     if (n) { S.fixedN = (S.fixedN || 0) + n; main(); pv(); }
   }
   function validate() {
@@ -76,6 +64,7 @@
     d.story.chapters.forEach(function (c) { if (c.video && !R.video(c.video)) e.push('URL video bab tidak dikenali: ' + c.title); });
     if (d.story.cvUrl && !okUrl(d.story.cvUrl)) e.push('URL CV tidak valid.');
     if (d.music.visible && !R.music(d.music)) e.push('Pemutar musik aktif tetapi URL-nya kosong/tidak dikenali (MP3, YouTube, atau Spotify).');
+    HOOK.valid.forEach(function (f) { (f(d) || []).forEach(function (m) { e.push(m); }); });
     return e;
   }
   function say(t, k) {
@@ -122,7 +111,6 @@
   NEW.tl = function () { return { id: uid(), period: '', title: '', org: '', desc: '' }; };
   NEW.stat = function () { return { id: uid(), value: '', label: '' }; };
   NEW.photo = function () { return { id: uid(), src: '', caption: '' }; };
-  NEW.acadItem = function () { return { id: uid(), category: 'research', period: '', title: 'Karya / Pengalaman Baru', role: '', summary: '', details: '', tags: '', photo: '', docUrl: '', docLabel: '', visible: true }; };
   var ICONOPTS = function () { return Object.keys(R.ICONS).map(function (k) { return [k, R.ICONS[k] + ' ' + k]; }); };
 
   var T = {
@@ -175,24 +163,6 @@
       return '<h2>Who am I</h2><p class="note">Tulis ceritamu dalam bab-bab. Pisahkan paragraf dengan satu baris kosong.</p>' + F('Tampilkan halaman & tautan di beranda', 'story.visible', { t: 'chk' }) + F('Judul halaman', 'story.heading') + F('Teks tombol di beranda', 'story.buttonLabel') + F('Pembuka', 'story.intro', { t: 'ta', r: 3 }) + F('Link CV (opsional)', 'story.cvUrl', { up: 'pdf' }) +
         '<h3>Bab</h3>' + list('story.chapters', 'chapter', 'Tambah bab', function (c, p) { return F('Judul bab', p + '.title') + F('Isi cerita', p + '.body', { t: 'ta', r: 8 }) + '<h3>Foto bab (rasio asli; lebih dari satu = bisa digeser, kolom foto menempel saat teks di-scroll)</h3><label class="filebtn">+ Unggah banyak foto sekaligus<input type="file" multiple accept="image/png,image/jpeg,image/webp" data-multi="' + p + '.photos" hidden></label>' + list(p + '.photos', 'photo', 'Tambah satu foto', function (ph, q) { return F('Foto', q + '.src', { t: 'img', max: 1400 }) + F('Keterangan (opsional)', q + '.caption'); }) + '<h3>Isi bab</h3>' + F('Video bab (YouTube / Vimeo / .mp4, opsional)', p + '.video') + F('Kutipan sorotan (opsional)', p + '.quote', { t: 'ta', r: 2 }) + F('Tampilkan', p + '.visible', { t: 'chk' }); });
     },
-    academic: function () {
-      return '<h2>Portofolio Akademik</h2><p class="note">Kelola karya, pengalaman, dan bukti dokumentasi yang tampil di <code>portfolio.html</code>. Tiap item punya satu foto cover dan satu tautan bukti (sertifikat, laporan, Drive, dsb.).</p>' +
-        F('Judul halaman', 'academicPortfolio.title') + F('Subjudul', 'academicPortfolio.subtitle', { t: 'ta', r: 2 }) +
-        '<h3>Daftar Karya &amp; Pengalaman</h3>' +
-        list('academicPortfolio.items', 'acadItem', 'Tambah item portofolio', function (it, p) {
-          return F('Judul', p + '.title') +
-            F('Kategori', p + '.category', { t: 'sel', o: [['research', 'Akademik & Riset'], ['community', 'Pengabdian & Lapangan'], ['leadership', 'Organisasi & Kepemimpinan']] }) +
-            F('Periode (mis. 2026 atau 2024 – 2025)', p + '.period') +
-            F('Peran / Jabatan', p + '.role') +
-            F('Ringkasan singkat (tampil di kartu)', p + '.summary', { t: 'ta', r: 3 }) +
-            F('Detail / poin pencapaian (satu baris = satu poin, tampil di popup)', p + '.details', { t: 'ta', r: 5 }) +
-            F('Tag keahlian (pisahkan dengan koma)', p + '.tags') +
-            F('Foto cover / dokumentasi (tampil di kartu & popup)', p + '.photo', { t: 'img', max: 1400 }) +
-            F('Tautan bukti (sertifikat, Drive, PDF — kosongkan kalau belum ada)', p + '.docUrl', { up: 'pdf' }) +
-            F('Label tautan bukti (mis. Lihat Sertifikat, Unduh Laporan)', p + '.docLabel') +
-            F('Tampilkan', p + '.visible', { t: 'chk' });
-        });
-    },
     music: function () {
       var inf = R.music(S.d.music);
       return '<h2>Musik</h2><p class="note">Pemutar melayang di pojok kanan bawah. Putar otomatis hanya terjadi setelah pengunjung pertama kali mengklik/mengetuk halaman (aturan browser). Spotify tidak bisa diputar otomatis dan hanya memutar cuplikan 30 detik bagi pengunjung yang tidak login Spotify.</p>' +
@@ -206,7 +176,7 @@
       return '<h2>Tampilan</h2><div class="row">' + Object.keys(R.PRESETS).map(function (k) { return '<button data-a="preset" data-v="' + k + '"' + (A.preset === k ? ' aria-pressed="true"' : '') + '>' + k[0].toUpperCase() + k.slice(1) + '</button>'; }).join('') + '</div>' +
         F('Mode', 'appearance.mode', { t: 'sel', o: [['auto', 'Otomatis'], ['light', 'Terang'], ['dark', 'Gelap']] }) + F('Warna aksen', 'appearance.accent', { t: 'color' }) +
         F('Font', 'appearance.font', { t: 'sel', o: [['sans', 'Sans-serif (Inter)'], ['grotesk', 'Grotesk (Space Grotesk)'], ['serif', 'Serif (judul Playfair)'], ['display', 'Display (judul DM Serif)'], ['mono', 'Monospace']] }) + F('Border radius', 'appearance.radius', { t: 'range', x: 'min="0" max="28"' }) +
-        F('Palet warna', 'appearance.palette', { t: 'sel', o: [['default', 'Netral'], ['sand', 'Pasir'], ['midnight', 'Tengah malam'], ['sage', 'Sage'], ['rose', 'Rose'], ['mono', 'Monokrom']] }) + F('Layout link', 'appearance.linkLayout', { t: 'sel', o: [['bento', 'Bento (tile berbeda ukuran)'], ['grid', 'Kartu'], ['list', 'Daftar editorial'], ['auto', 'Ikuti pengaturan tiap section']] }) + F('Gaya hero', 'appearance.heroStyle', { t: 'sel', o: [['split', 'Teks + foto berdampingan'], ['centered', 'Tengah'], ['overlay', 'Foto sebagai latar']] }) + F('Bentuk foto', 'appearance.shape', { t: 'sel', o: [['rounded', 'Membulat'], ['arch', 'Lengkung (arch)'], ['oval', 'Oval'], ['square', 'Kotak']] }) + F('Navigasi atas yang menempel', 'appearance.nav', { t: 'sel', o: [['on', 'Tampil'], ['off', 'Sembunyi']] }) + F('Tombol terang/gelap untuk pengunjung (ada di navigasi)', 'appearance.themeToggle', { t: 'sel', o: [['on', 'Tampil'], ['off', 'Sembunyi']] }) + F('Bar progres scroll', 'appearance.progress', { t: 'sel', o: [['on', 'Tampil'], ['off', 'Sembunyi']] }) + F('Animasi', 'appearance.motion', { t: 'sel', o: [['full', 'Penuh'], ['subtle', 'Halus'], ['off', 'Mati']] }) + F('Gaya tombol', 'appearance.button', { t: 'sel', o: [['outline', 'Outline'], ['solid', 'Solid']] }) + F('Gaya kartu', 'appearance.card', { t: 'sel', o: [['flat', 'Flat'], ['raised', 'Bayangan halus']] }) +
+        F('Palet warna', 'appearance.palette', { t: 'sel', o: [['default', 'Netral'], ['sand', 'Pasir'], ['midnight', 'Tengah malam'], ['sage', 'Sage'], ['rose', 'Rose'], ['mocha', 'Mocha (krem + cokelat)'], ['mono', 'Monokrom']] }) + F('Layout link', 'appearance.linkLayout', { t: 'sel', o: [['bento', 'Bento (tile berbeda ukuran)'], ['grid', 'Kartu'], ['list', 'Daftar editorial'], ['auto', 'Ikuti pengaturan tiap section']] }) + F('Gaya hero', 'appearance.heroStyle', { t: 'sel', o: [['split', 'Teks + foto berdampingan'], ['centered', 'Tengah'], ['overlay', 'Foto sebagai latar']] }) + F('Bentuk foto', 'appearance.shape', { t: 'sel', o: [['rounded', 'Membulat'], ['arch', 'Lengkung (arch)'], ['oval', 'Oval'], ['square', 'Kotak']] }) + F('Navigasi atas yang menempel', 'appearance.nav', { t: 'sel', o: [['on', 'Tampil'], ['off', 'Sembunyi']] }) + F('Tombol terang/gelap untuk pengunjung (ada di navigasi)', 'appearance.themeToggle', { t: 'sel', o: [['on', 'Tampil'], ['off', 'Sembunyi']] }) + F('Bar progres scroll', 'appearance.progress', { t: 'sel', o: [['on', 'Tampil'], ['off', 'Sembunyi']] }) + F('Animasi', 'appearance.motion', { t: 'sel', o: [['full', 'Penuh'], ['subtle', 'Halus'], ['off', 'Mati']] }) + F('Gaya tombol', 'appearance.button', { t: 'sel', o: [['outline', 'Outline'], ['solid', 'Solid']] }) + F('Gaya kartu', 'appearance.card', { t: 'sel', o: [['flat', 'Flat'], ['raised', 'Bayangan halus']] }) +
         F('Layout profil', 'appearance.align', { t: 'sel', o: [['left', 'Kiri'], ['center', 'Tengah']] });
     },
     settings: function () {
@@ -226,7 +196,7 @@
     $('#badges').innerHTML = '<span class="bd' + (S.conn ? ' ok' : '') + '">' + (S.conn ? 'GitHub terhubung' : 'Belum terhubung') + '</span><span class="bd' + (S.dirty || diff ? ' warn' : '') + '">' + (S.dirty ? 'Belum disimpan' : S.hasDraft ? 'Draft tersimpan' : diff ? 'Berbeda dari published' : 'Sesuai published') + '</span>';
     $('#nav').innerHTML = TABS.map(function (t) { return '<button data-a="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('');
   }
-  function pv() { if (S.tab === 'story') R.renderStory($('#pv'), S.d, true); else if (S.tab === 'academic') R.renderPortfolio($('#pv'), S.d, true); else R.render($('#pv'), S.d, true); }
+  function pv() { if (S.tab === 'story') R.renderStory($('#pv'), S.d, true); else if (S.tab === 'portfolio' && R.renderPortfolio) R.renderPortfolio($('#pv'), S.d, true); else R.render($('#pv'), S.d, true); }
   function main() { $('#main').innerHTML = T[S.tab](); bar(); }
   function changed(re) { S.dirty = true; pv(); if (re) main(); else bar(); }
   function shell() {
@@ -253,7 +223,7 @@
     } catch (e) { S.conn = false; say(e.message, 'err'); }
   }
   async function uploadImages(c, d) {
-    var slots = [[d.profile, 'avatar'], [d.profile, 'cover']].concat(d.projects.map(function (p) { return [p, 'thumb']; }), d.sections.reduce(function (a, s) { return a.concat(s.links.map(function (l) { return [l, 'thumb']; })); }, []), d.story.chapters.reduce(function (a, c) { return a.concat(c.photos || []); }, []).map(function (p) { return [p, 'src']; }), d.blocks.reduce(function (a, b) { return a.concat(b.photos || []); }, []).map(function (p) { return [p, 'src']; }), d.academicPortfolio.items.map(function (it) { return [it, 'photo']; }));
+    var slots = [[d.profile, 'avatar'], [d.profile, 'cover']].concat(d.projects.map(function (p) { return [p, 'thumb']; }), d.sections.reduce(function (a, s) { return a.concat(s.links.map(function (l) { return [l, 'thumb']; })); }, []), d.story.chapters.reduce(function (a, c) { return a.concat(c.photos || []); }, []).map(function (p) { return [p, 'src']; }), d.blocks.reduce(function (a, b) { return a.concat(b.photos || []); }, []).map(function (p) { return [p, 'src']; }), HOOK.slots.reduce(function (a, f) { return a.concat(f(d) || []); }, []));
     var todo = slots.filter(function (x) { return /^data:image\//.test(x[0][x[1]] || ''); }).length, done = 0;
     for (var i = 0; i < slots.length; i++) {
       var o = slots[i][0], k = slots[i][1], m = /^data:image\/(\w+);base64,(.+)$/.exec(o[k] || '');
@@ -305,7 +275,7 @@
     var p = t.dataset && t.dataset.p; if (!p) return;
     if (p === 'music.url') { var inf = R.music({ url: t.value }), dn = $('#mdet'); if (dn) dn.textContent = inf ? 'Terdeteksi: ' + { mp3: 'file MP3', youtube: 'YouTube', spotify: 'Spotify' }[inf.kind] : 'Belum terdeteksi.'; }
     set(S.d, p, t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value);
-    changed(t.type === 'checkbox' || /\.type$/.test(p));
+    changed(t.type === 'checkbox');
   });
   document.addEventListener('change', async function (e) {
     var t = e.target;
@@ -369,5 +339,9 @@
     if (tok() && S.cfg.owner) await connect(true);
     main(); pv();
   }
+  // Modul tambahan mendaftar lewat: (window.AdminExt = window.AdminExt || []).push(function (kit) { ... })
+  // kit.TABS/T: tambah tab; kit.HOOK.norm/valid/slots: normalisasi data, validasi, dan slot gambar untuk diunggah saat Publish.
+  window.AdminKit = { F: F, list: list, T: T, TABS: TABS, NEW: NEW, S: S, HOOK: HOOK, get: get, set: set, uid: uid, esc: esc, changed: changed, say: say, pv: pv, main: main };
+  (window.AdminExt || []).forEach(function (fn) { try { fn(window.AdminKit); } catch (e) { console.error('AdminExt gagal:', e); } });
   init();
 })();

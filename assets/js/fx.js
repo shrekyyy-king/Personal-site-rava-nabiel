@@ -31,7 +31,9 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('.mt'); if (!t || !app.contains(t)) return;
     var next = app.dataset.mode === 'dark' ? 'light' : 'dark';
-    app.dataset.mode = next; t.setAttribute('aria-pressed', next === 'dark' ? 'true' : 'false'); sync();
+    app.dataset.mode = next; t.setAttribute('aria-pressed', next === 'dark' ? 'true' : 'false');
+    if (w.R && w.R.accent && app.dataset.acc) { var ac = w.R.accent(app.dataset.acc, next === 'dark'); app.style.setProperty('--accent', ac); app.style.setProperty('--on', w.R.lum(ac) > 0.4 ? '#111' : '#fff'); }
+    sync();
     try { w.localStorage.setItem('site.mode', next); } catch (x) {}
   });
 
